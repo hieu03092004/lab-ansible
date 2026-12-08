@@ -1,0 +1,48 @@
+
+---
+- name: Cau hinh IIS cho NTU
+  hosts: windows
+  gather_facts: false
+
+  tasks:
+    - name: Tao Frontend Application Pool
+      microsoft.iis.web_app_pool:
+        name: NtuLabFrontendPool
+        state: started
+        attributes:
+          managedRuntimeVersion: ''
+          managedPipelineMode: Integrated
+          processModel.identityType: ApplicationPoolIdentity
+
+    - name: Tao Backend Application Pool
+      microsoft.iis.web_app_pool:
+        name: NtuLabBackendPool
+        state: started
+        attributes:
+          managedRuntimeVersion: ''
+          managedPipelineMode: Integrated
+          processModel.identityType: ApplicationPoolIdentity
+
+    - name: Tao Frontend Website
+      microsoft.iis.website:
+        name: NtuLabFrontend
+        state: started
+        application_pool: NtuLabFrontendPool
+        physical_path: C:\Sites\NtuLab\Frontend
+        bindings:
+          set:
+            - ip: "*"
+              port: 80
+              protocol: http
+
+    - name: Tao Backend Website
+      microsoft.iis.website:
+        name: NtuLabBackend
+        state: started
+        application_pool: NtuLabBackendPool
+        physical_path: C:\Sites\NtuLab\Backend
+        bindings:
+          set:
+            - ip: 127.0.0.1
+              port: 5000
+              protocol: http

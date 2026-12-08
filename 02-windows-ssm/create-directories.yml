@@ -1,0 +1,20 @@
+
+---
+- name: Tao thu muc deploy NTU
+  hosts: windows
+  #khong thu thap thong tin cua he thong vi chua can
+  gather_facts: false
+  #end khong thu thap thong tin cua he thong
+
+  tasks:
+    - name: Tao cac thu muc NTU
+      #module quan ly file/thu muc windows
+      ansible.windows.win_file:
+        path: "{{ item }}"
+        state: directory
+      #end module quan ly file/thu muc windows
+      loop:
+        - 'C:\Sites\NtuLab\Frontend'
+        - 'C:\Sites\NtuLab\Backend\Logs'
+        - 'C:\Sites\NtuLab\Backend\wwwroot\uploads'
+        - 'C:\Sites\NtuLab\Releases'

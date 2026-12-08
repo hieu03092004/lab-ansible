@@ -1,0 +1,50 @@
+
+---
+- name: Deploy website HTML len IIS
+  #nhom may chu windows duoc dinh nghia trong file iventory.ini
+  hosts: windows
+  #end nhom may chu windows dinh nghia trong file iventory.ini
+  #khong thu thap thong tin tu he thong  
+  gather_facts: false
+  #khong thu thap thong tin tu he thong
+
+  tasks:
+    - name: Tao thu muc website
+      #tao thu muc moi neu thu muc moi chua co tao thu muc moi,neu da co khong tao lai
+      ansible.windows.win_file:
+        path: C:\Sites\NtuLab\Hello
+        state: directory
+      #end tao thu muc moi neu thu muc moi chua co tao thu muc moi,neu da co khong tao lai
+    
+    - name: Tao file index.html
+      #ghi noi dung vao file dich
+      ansible.windows.win_copy:
+        dest: C:\Sites\NtuLab\Hello\index.html
+        content: |
+          <html>
+            <body>
+              <h1>Hello NTU Ansible</h1>
+            </body>
+          </html>
+       #end ghi noi dung vao file dich
+     
+    - name: Tao IIS Website
+      microsoft.iis.website:
+        name: NtuHello
+        state: started
+        physical_path: C:\Sites\NtuLab\Hello
+        bindings:
+          set:
+            - ip: "*"
+              port: 8080
+              protocol: http
+
+    - name: Cho phep HTTP 8080 qua Windows Firewall
+      ansible.windows.win_firewall_rule:
+        name: NtuHello HTTP 8080
+        localport: 8080
+        protocol: tcp
+        direction: in
+        action: allow
+        state: present
+        enabled: true

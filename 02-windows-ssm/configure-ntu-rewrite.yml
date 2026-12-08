@@ -1,0 +1,63 @@
+
+---
+- name: Cau hinh Reverse Proxy va React Routing
+  hosts: windows
+  gather_facts: false
+
+  tasks:
+    - name: Tao Frontend web.config
+      ansible.windows.win_copy:
+        dest: 'C:\Sites\NtuLab\Frontend\web.config'
+        content: |
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration>
+            <system.webServer>
+              <rewrite>
+                <rules>
+                  <rule name="Backend Proxy" stopProcessing="true">
+                    <match url="^(api|uploads)(/.*)?$" />
+                    <action type="Rewrite"
+                            url="http://127.0.0.1:5000/{R:0}"
+                            appendQueryString="true" />
+                  </rule>
+
+                  <rule name="React Fallback" stopProcessing="true">
+                    <match url=".*" />
+                    <conditions logicalGrouping="MatchAll">
+                      <add input="{REQUEST_FILENAME}"
+                           matchType="IsFile"
+                           negate="true" />
+                      <add input="{REQUEST_FILENAME}"
+                           matchType="IsDirectory"
+                           negate="true" />
+                    </conditions>
+                    <action type="Rewrite" url="/index.html" />
+                  </rule>
+                </rules>
+              </rewrite>
+            </system.webServer>
+          </configuration>
+    
+    - name: Bat ARR Proxy
+      ansible.windows.win_powershell:
+        script: |
+          Import-Module WebAdministration
+
+          $proxy = Get-WebConfigurationProperty `
+            -PSPath 'MACHINE/WEBROOT/APPHOST' `
+            -Filter 'system.webServer/proxy' `
+            -Name 'enabled'
+
+          if (-not $proxy.Value) {
+            Set-WebConfigurationProperty `
+              -PSPath 'MACHINE/WEBROOT/APPHOST' `
+              -Filter 'system.webServer/proxy' `
+              -Name 'enabled' `
+              -Value $true
+
+            $Ansible.Changed = $true
+          }
+          else {
+            $Ansible.Changed = $false
+          }
+

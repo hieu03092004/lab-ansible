@@ -1,0 +1,40 @@
+
+
+---
+- name: Cau hinh NTFS ACL cho NTU
+  hosts: windows
+  gather_facts: false
+
+  tasks:
+    - name: Cap quyen thu muc cho IIS App Pools
+      ansible.windows.win_acl:
+        path: "{{ item.path }}"
+        user: "{{ item.user }}"
+        rights: "{{ item.rights }}"
+        #cho phep cac thao tac tuong ung
+        type: allow
+        #end cho phep cac thao tac tuong ung
+        state: present
+        #cho thu muc con va file con ben trong ke thua quyen
+        inherit: ContainerInherit,ObjectInherit
+        #end cho thu muc con va file con ben trong ke thua quyen
+        
+        #khong gioi han viec lan tran quyen xuong cac cap con
+        propagation: None
+        #end khong gioi han viec lan truyen quyen xuong cac cap con
+      loop:
+        - path: 'C:\Sites\NtuLab\Frontend'
+          user: 'IIS AppPool\NtuLabFrontendPool'
+          rights: ReadAndExecute
+
+        - path: 'C:\Sites\NtuLab\Backend'
+          user: 'IIS AppPool\NtuLabBackendPool'
+          rights: ReadAndExecute
+
+        - path: 'C:\Sites\NtuLab\Backend\Logs'
+          user: 'IIS AppPool\NtuLabBackendPool'
+          rights: Modify
+
+        - path: 'C:\Sites\NtuLab\Backend\wwwroot\uploads'
+          user: 'IIS AppPool\NtuLabBackendPool'
+          rights: Modify

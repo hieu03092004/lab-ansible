@@ -1,0 +1,18 @@
+---
+- name: Cấu hình IIS cho NTU lab
+  hosts: windows
+  gather_facts: false
+
+  tasks:
+    - name: Cài IIS Web Server
+      ansible.windows.win_feature:
+        name: Web-Server
+        state: present
+        include_management_tools: true
+      register: iis_install
+
+    - name: Khởi động IIS
+      ansible.windows.win_service:
+        name: W3SVC
+        state: started
+        start_mode: auto

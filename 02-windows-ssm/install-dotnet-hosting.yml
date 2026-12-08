@@ -1,0 +1,47 @@
+
+---
+- name: Cai ASP.NET Core Hosting Bundle 8
+  hosts: windows
+  gather_facts: false
+
+  tasks:
+    - name: Kiem tra Hosting Bundle
+      ansible.windows.win_shell: |
+        $dotnet = 'C:\Program Files\dotnet\dotnet.exe'
+        $ancm = 'C:\Program Files\IIS\Asp.Net Core Module\V2\aspnetcorev2.dll'
+
+        $runtimeOk = $false
+        if (Test-Path $dotnet) {
+          $runtimeOk = [bool]((& $dotnet --list-runtimes) -match '^Microsoft.AspNetCore.App 8\.0\.34 ')
+        }
+
+        if ($runtimeOk -and (Test-Path $ancm)) {
+          Write-Output "installed"
+        } else {
+          Write-Output "missing"
+        }
+      register: hosting_check
+      changed_when: false
+
+    - name: Tai Hosting Bundle 8
+      ansible.windows.win_get_url:
+        url: https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/8.0.34/dotnet-hosting-8.0.34-win.exe
+        dest: C:\Windows\Temp\dotnet-hosting-8.0.34-win.exe
+      when: "'missing' in hosting_check.stdout"
+
+    - name: Cai dat Hosting Bundle 8
+      ansible.windows.win_package:
+        path: C:\Windows\Temp\dotnet-hosting-8.0.34-win.exe
+        arguments: /install /quiet /norestart
+        state: present
+      when: "'missing' in hosting_check.stdout"
+      register: hosting_install
+
+    - name: Khoi dong lai dich vu IIS
+      ansible.windows.win_shell: |
+        net stop was /y
+        if ($LASTEXITCODE -ne 0) { throw "Stop WAS failed" }
+
+        net start w3svc
+        if ($LASTEXITCODE -ne 0) { throw "Start W3SVC failed" }
+      when: hosting_install is changed

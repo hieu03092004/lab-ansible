@@ -1,0 +1,67 @@
+
+---
+- name: Cau hinh production settings cho NTU backend
+  #thuc thi tren cac may thuoc nhom windows trong Inventory
+  hosts: windows
+  #end thuc thi tren cac may thuoc nhom windows trong Inventory
+  gather_facts: false
+
+  vars_files:
+    - ../vars/vault-lab.yml
+  #khai bao 2 bien la backend_pool_name va production_settings_path 
+  vars:
+    backend_pool_name: NtuLabBackendPool
+    production_settings_path: 'C:\Sites\NtuLab\Backend\appsettings.Production.json'
+  #end khai bao 2 bien la backend_pool_name va production_settings_path
+
+ 
+  tasks:
+    - name: Dam bao thu muc Backend ton tai
+      ansible.windows.win_file:
+        path: 'C:\Sites\NtuLab\Backend'
+        state: directory
+
+    - name: Tao appsettings.Production.json tu Vault
+      ansible.windows.win_copy:
+        dest: "{{ production_settings_path }}"
+        content: "{{ vault_appsettings_production | to_nice_json }}"
+        backup: false
+      no_log: true
+      diff: false
+      notify: Restart backend application pool
+
+    - name: Cap quyen doc va quan ly file
+      ansible.windows.win_acl:
+        path: "{{ production_settings_path }}"
+        user: "{{ item.user }}"
+        rights: "{{ item.rights }}"
+        #cho phep thuc hien cac quyen trong rights
+        type: allow
+        #end cho phep thuc hien cac quyen trong rights
+
+        #dam bao cac quyen duoc khai bao trong rights ton tai,neu chua co thi them moi,da co quyen phu hop khong can them lai
+        state: present
+        #end dam bao cac quyen duoc khai bao trong rights ton tai,neu chua co thi them moi,da co quyen phu hop thi khong can them lai
+      loop:
+        - user: 'BUILTIN\Administrators'
+          rights: FullControl
+        - user: 'NT AUTHORITY\SYSTEM'
+          rights: FullControl
+        - user: "IIS AppPool\\{{ backend_pool_name }}"
+          rights: Read
+
+    - name: Tat ke thua ACL tu thu muc cha
+      ansible.windows.win_acl_inheritance:
+        path: "{{ production_settings_path }}"
+        #tat ke thua ACL
+        state: absent
+        #end tat ke thua ACL
+        #khong sao chep nhung quyen thua ke tu thu muc cha thanh quyen truc tiep tren file
+        reorganize: false
+        #end khong sao chep nhung quyen thua ke tu thu muc cha thanh quyen truc tiep tren file
+
+  handlers:
+    - name: Restart backend application pool
+      microsoft.iis.web_app_pool:
+        name: "{{ backend_pool_name }}"
+        state: restarted
